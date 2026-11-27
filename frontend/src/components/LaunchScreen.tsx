@@ -60,32 +60,22 @@ export const LaunchScreen: React.FC<Props> = ({ apiReady, hasError = false, onDo
   const [progress, setProgress] = useState(14);
 
   useEffect(() => {
-    const t1 = window.setTimeout(() => setProgress(42), 240);
-    const t2 = window.setTimeout(() => { setActiveIdx(1); setProgress(66); }, 560);
-    const t3 = window.setTimeout(() => { setActiveIdx(2); setProgress(84); }, 920);
-    const t4 = window.setTimeout(() => { setActiveIdx(3); setProgress(92); }, 1280);
-    const tMin = window.setTimeout(() => setMinElapsed(true), 1650);
-    return () => {
-      window.clearTimeout(t1);
-      window.clearTimeout(t2);
-      window.clearTimeout(t3);
-      window.clearTimeout(t4);
-      window.clearTimeout(tMin);
-    };
-  }, []);
-
-  useEffect(() => {
-    const cycle = window.setInterval(() => {
-      setActiveIdx((i) => (i + 1) % KEY_PILLARS.length);
-    }, 620);
-    return () => window.clearInterval(cycle);
+    const timers = [
+      window.setTimeout(() => { setActiveIdx(0); setProgress(22); }, 300),
+      window.setTimeout(() => { setActiveIdx(1); setProgress(42); }, 1100),
+      window.setTimeout(() => { setActiveIdx(2); setProgress(62); }, 1950),
+      window.setTimeout(() => { setActiveIdx(3); setProgress(80); }, 2800),
+      window.setTimeout(() => { setActiveIdx(4); setProgress(93); }, 3650),
+      window.setTimeout(() => setMinElapsed(true), 4500),
+    ];
+    return () => timers.forEach((id) => window.clearTimeout(id));
   }, []);
 
   useEffect(() => {
     if ((minElapsed && apiReady) || hasError) {
       setProgress(100);
-      const tFade = window.setTimeout(() => setExiting(true), hasError ? 150 : 240);
-      const tDone = window.setTimeout(() => onDone(), hasError ? 520 : 620);
+      const tFade = window.setTimeout(() => setExiting(true), hasError ? 180 : 420);
+      const tDone = window.setTimeout(() => onDone(), hasError ? 600 : 980);
       return () => {
         window.clearTimeout(tFade);
         window.clearTimeout(tDone);
@@ -176,7 +166,7 @@ export const LaunchScreen: React.FC<Props> = ({ apiReady, hasError = false, onDo
                 key={item.title}
                 className={`launch-pillar ${isActive ? "is-active" : ""}`}
                 style={{
-                  animationDelay: `${120 + idx * 90}ms`,
+                  animationDelay: `${180 + idx * 170}ms`,
                   borderColor: isActive ? item.color : undefined,
                 }}
               >
