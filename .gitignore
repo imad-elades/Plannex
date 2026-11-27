@@ -37,8 +37,12 @@ logo.jpg
 Image1.jpg
 python run.ps.txt
 
-# OS & IDE artifacts
+# OS & IDE & Vercel artifacts
 .DS_Store
 Thumbs.db
 .vscode/
 .idea/
+.vercel/
+.env
+.env.local
+.env.*.local

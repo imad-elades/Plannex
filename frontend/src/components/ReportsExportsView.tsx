@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { Download, Archive, EyeOff } from "lucide-react";
 import { ProblemMode, ProjectFull } from "../types";
+import { apiUrl } from "../api";
 
 interface Props {
   project: ProjectFull;
@@ -127,25 +128,25 @@ export const ReportsExportsView: React.FC<Props> = ({ project, mode }) => {
                   ))}
                 </select>
               )}
-              <a className="btn btn-primary" href={`/api/solutions/${sol.id}/export/pdf?filter_class=${encodeURIComponent(filterClass)}${subQuery}&pseudo=${pseudo}`}>
+              <a className="btn btn-primary" href={apiUrl(`/api/solutions/${sol.id}/export/pdf?filter_class=${encodeURIComponent(filterClass)}${subQuery}&pseudo=${pseudo}`)}>
                 <Download size={14} /> PDF ({scopeLabel})
               </a>
-              <a className="btn" href={`/api/solutions/${sol.id}/export/pdf?pseudo=${pseudo}`}>
+              <a className="btn" href={apiUrl(`/api/solutions/${sol.id}/export/pdf?pseudo=${pseudo}`)}>
                 <Download size={14} /> PDF Global (toutes promos)
               </a>
-              <a className="btn" href={`/api/solutions/${sol.id}/export/xlsx?${(filterSection || filterTp) ? `filter_class=${encodeURIComponent(filterClass)}${subQuery}&` : ""}pseudo=${pseudo}`}>
+              <a className="btn" href={apiUrl(`/api/solutions/${sol.id}/export/xlsx?${(filterSection || filterTp) ? `filter_class=${encodeURIComponent(filterClass)}${subQuery}&` : ""}pseudo=${pseudo}`)}>
                 <Download size={14} /> Excel Tableaux (.xlsx)
               </a>
-              <a className="btn" href={`/api/solutions/${sol.id}/export/csv?pseudo=${pseudo}`}>
+              <a className="btn" href={apiUrl(`/api/solutions/${sol.id}/export/csv?pseudo=${pseudo}`)}>
                 <Download size={14} /> CSV
               </a>
-              <a className="btn" href={`/api/solutions/${sol.id}/export/ics?filter_class=${encodeURIComponent(filterClass)}${subQuery}&pseudo=${pseudo}`}>
+              <a className="btn" href={apiUrl(`/api/solutions/${sol.id}/export/ics?filter_class=${encodeURIComponent(filterClass)}${subQuery}&pseudo=${pseudo}`)}>
                 <Download size={14} /> iCalendar ({scopeLabel}) (.ics)
               </a>
-              <a className="btn btn-success" href={`/api/solutions/${sol.id}/export/zip?pseudo=${pseudo}`}>
+              <a className="btn btn-success" href={apiUrl(`/api/solutions/${sol.id}/export/zip?pseudo=${pseudo}`)}>
                 <Archive size={14} /> Tout exporter (.zip)
               </a>
-              <a className="btn" href={`/api/projects/${project.id}/export-plan`}>
+              <a className="btn" href={apiUrl(`/api/projects/${project.id}/export-plan`)}>
                 <Download size={14} /> Archive .plan
               </a>
             </div>
@@ -158,29 +159,29 @@ export const ReportsExportsView: React.FC<Props> = ({ project, mode }) => {
               <select value={filterTeacher} onChange={(e) => setFilterTeacher(e.target.value)}>
                 {(d.teachers || []).map((t: any) => <option key={t.id} value={t.id}>{t.name}</option>)}
               </select>
-              <a className="btn" href={`/api/solutions/${sol.id}/export/pdf?filter_teacher=${encodeURIComponent(filterTeacher)}&pseudo=${pseudo}`}>
+              <a className="btn" href={apiUrl(`/api/solutions/${sol.id}/export/pdf?filter_teacher=${encodeURIComponent(filterTeacher)}&pseudo=${pseudo}`)}>
                 <Download size={14} /> PDF Enseignant
               </a>
-              <a className="btn" href={`/api/solutions/${sol.id}/export/ics?filter_teacher=${encodeURIComponent(filterTeacher)}&pseudo=${pseudo}`}>
+              <a className="btn" href={apiUrl(`/api/solutions/${sol.id}/export/ics?filter_teacher=${encodeURIComponent(filterTeacher)}&pseudo=${pseudo}`)}>
                 <Download size={14} /> iCalendar Enseignant (.ics)
               </a>
             </div>
           </div>
         ) : (
           <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-            <a className="btn btn-exam" href={`/api/solutions/${sol.id}/export/pdf?doc_type=calendar&pseudo=${pseudo}`}>
+            <a className="btn btn-exam" href={apiUrl(`/api/solutions/${sol.id}/export/pdf?doc_type=calendar&pseudo=${pseudo}`)}>
               <Download size={14} /> PDF Calendrier (format tableau)
             </a>
-            <a className="btn" href={`/api/solutions/${sol.id}/export/xlsx?pseudo=${pseudo}`}>
+            <a className="btn" href={apiUrl(`/api/solutions/${sol.id}/export/xlsx?pseudo=${pseudo}`)}>
               <Download size={14} /> Excel Tableaux (.xlsx)
             </a>
-            <a className="btn" href={`/api/solutions/${sol.id}/export/pdf?doc_type=convocations&pseudo=${pseudo}`}>
+            <a className="btn" href={apiUrl(`/api/solutions/${sol.id}/export/pdf?doc_type=convocations&pseudo=${pseudo}`)}>
               <Download size={14} /> PDF Convocations surveillants
             </a>
-            <a className="btn" href={`/api/solutions/${sol.id}/export/pdf?doc_type=seating&pseudo=${pseudo}`}>
+            <a className="btn" href={apiUrl(`/api/solutions/${sol.id}/export/pdf?doc_type=seating&pseudo=${pseudo}`)}>
               <Download size={14} /> PDF Listes d'émargement & Places
             </a>
-            <a className="btn btn-success" href={`/api/solutions/${sol.id}/export/zip?pseudo=${pseudo}`}>
+            <a className="btn btn-success" href={apiUrl(`/api/solutions/${sol.id}/export/zip?pseudo=${pseudo}`)}>
               <Archive size={14} /> Lot complet Examens (.zip)
             </a>
           </div>

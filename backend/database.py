@@ -1,5 +1,7 @@
 from __future__ import annotations
 import json
+import os
+import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
 from sqlalchemy import create_engine, Column, Integer, String, Text, Boolean, Float, DateTime, ForeignKey
@@ -7,10 +9,32 @@ from sqlalchemy.orm import declarative_base, sessionmaker, relationship
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 DATA_DIR = ROOT_DIR / "data"
-DATA_DIR.mkdir(exist_ok=True)
-DB_PATH = DATA_DIR / "plannex_app.db"
+IS_SERVERLESS = bool(os.environ.get("VERCEL") or os.environ.get("VERCEL_ENV") or os.environ.get("AWS_LAMBDA_FUNCTION_NAME"))
 
-engine = create_engine(f"sqlite:///{DB_PATH}", connect_args={"check_same_thread": False})
+
+def _configure_database():
+    raw_url = (os.environ.get("DATABASE_URL") or os.environ.get("POSTGRES_URL") or "").strip()
+    if raw_url:
+        if raw_url.startswith("postgres://"):
+            raw_url = "postgresql://" + raw_url[len("postgres://"):]
+        if raw_url.startswith("postgresql://"):
+            return raw_url, "postgresql", {}, None
+        kwargs = {"check_same_thread": False} if raw_url.startswith("sqlite:") else {}
+        return raw_url, "custom", kwargs, None
+
+    if IS_SERVERLESS:
+        db_path = Path(tempfile.gettempdir()) / "plannex_app.db"
+        return f"sqlite:///{db_path}", "sqlite-ephemeral", {"check_same_thread": False}, db_path
+
+    DATA_DIR.mkdir(exist_ok=True)
+    db_path = DATA_DIR / "plannex_app.db"
+    return f"sqlite:///{db_path}", "sqlite-local", {"check_same_thread": False}, db_path
+
+
+DB_URL, DB_MODE, _ENGINE_KWARGS, DB_PATH = _configure_database()
+_POOL_KWARGS = {"pool_pre_ping": True} if DB_MODE == "postgresql" else {}
+
+engine = create_engine(DB_URL, connect_args=_ENGINE_KWARGS, **_POOL_KWARGS)
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 Base = declarative_base()
 

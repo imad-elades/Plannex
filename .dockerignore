@@ -1,0 +1,13 @@
+.git
+.venv
+__pycache__
+**/__pycache__
+engine/build
+engine/build_asan
+engine/build_rel
+frontend/node_modules
+frontend/dist
+data/*.db
+.vercel
+.env
+*.log

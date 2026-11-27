@@ -244,7 +244,7 @@ export const DashboardView: React.FC<Props> = ({ project, mode, onNavigate, onRe
               onClick={async () => {
                 if (!window.confirm(`Supprimer définitivement le projet « ${project.name} » ?`)) return;
                 try {
-                  const r = await fetch(`/api/projects/${project.id}`, { method: "DELETE" });
+                  const r = await api.del(`/api/projects/${project.id}`);
                   if (!r.ok) {
                     const msg = await r.text();
                     return onToast(msg || "Impossible de supprimer ce projet.");

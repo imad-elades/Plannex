@@ -16,9 +16,9 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy.orm import Session
 
 from constraints_catalog import ALL_CONSTRAINTS, PROFILES, default_constraint_instances, validate_constraint_update
-from database import AuditLogRow, ProjectRow, ScenarioRow, SolutionRow, get_db, init_db
+from database import AuditLogRow, DB_MODE, IS_SERVERLESS, ProjectRow, ScenarioRow, SolutionRow, get_db, init_db
 from demo_projects import build_empty_demo_project, build_full_demo_project, convert_semester_snapshot
-from engine_client import run_evaluate, run_solve, run_validate, run_verify
+from engine_client import engine_available, run_evaluate, run_solve, run_validate, run_verify
 from excel_io import generate_import_template_bytes, import_excel_bytes
 from exports import (
     export_batch_zip,
@@ -36,11 +36,14 @@ init_db()
 
 _env_cors = [o.strip() for o in os.environ.get("PLANC_CORS_ORIGINS", "").split(",") if o.strip()]
 _default_cors = ["http://127.0.0.1:8765", "http://localhost:8765", "http://127.0.0.1:5173", "http://localhost:5173"]
+for _v_host in (os.environ.get("VERCEL_URL", "").strip(), os.environ.get("VERCEL_PROJECT_PRODUCTION_URL", "").strip()):
+    if _v_host:
+        _default_cors.append(_v_host if _v_host.startswith("http") else f"https://{_v_host}")
 app = FastAPI(title="Plannex — Planification Académique", version="1.2.0")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=_env_cors if _env_cors else _default_cors,
-    allow_origin_regex=None if _env_cors else r"^https?://(127\.0\.0\.1|localhost)(:\d+)?$",
+    allow_origin_regex=None if _env_cors else r"^https?://(127\.0\.0\.1|localhost)(:\d+)?$|^https://[a-z0-9-]+\.vercel\.app$",
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -125,7 +128,14 @@ def _create_full_demo(db: Session) -> ProjectRow:
 
 @app.get("/api/health")
 def health() -> Dict[str, Any]:
-    return {"ok": True, "engine": "plannex-c11", "version": "1.2.0"}
+    return {
+        "ok": True,
+        "engine": "plannex-c11",
+        "version": "1.2.0",
+        "serverless": IS_SERVERLESS,
+        "engine_available": engine_available(),
+        "db_mode": DB_MODE,
+    }
 
 
 @app.get("/api/constraints/catalog")
@@ -393,10 +403,11 @@ def validate_project(project_id: str, problem: str = Query("timetable"), scenari
         return {"exit_code": rc, "report": rep}
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
+    except FileNotFoundError as e:
+        raise HTTPException(status_code=503, detail=str(e))
 
 
-@app.post("/api/projects/{project_id}/solve")
-def start_solve(project_id: str, payload: Dict[str, Any] = Body(...), db: Session = Depends(get_db)) -> Dict[str, Any]:
+def _prepare_solve_context(project_id: str, payload: Dict[str, Any], db: Session) -> Dict[str, Any]:
     proj = db.query(ProjectRow).filter(ProjectRow.id == project_id).first()
     if not proj:
         raise HTTPException(status_code=404, detail="Projet introuvable")
@@ -446,11 +457,6 @@ def start_solve(project_id: str, payload: Dict[str, Any] = Body(...), db: Sessio
             raise HTTPException(status_code=400, detail="Solution de warm-start invalide ou d'un autre projet")
         warm_sol = json.loads(ws_row.solution_json)
 
-    # Prune old completed jobs to bound ACTIVE_JOBS memory
-    if len(ACTIVE_JOBS) > 80:
-        for k in [jk for jk, jv in list(ACTIVE_JOBS.items()) if jv.get("done")][:-40]:
-            ACTIVE_JOBS.pop(k, None)
-
     inst = build_instance_json(
         data, constraints, problem=problem,
         params={
@@ -461,6 +467,92 @@ def start_solve(project_id: str, payload: Dict[str, Any] = Body(...), db: Sessio
         partial_filiere=partial_filiere,
         reference_solution=warm_sol,
     )
+    return {
+        "scenario_id": scenario_id,
+        "problem": problem,
+        "time_limit": time_limit,
+        "seed": seed,
+        "max_iterations": max_iterations,
+        "relaxed": relaxed,
+        "meta": meta,
+        "warm_sol": warm_sol,
+        "inst": inst,
+    }
+
+
+def _execute_solve_and_store(
+    ctx: Dict[str, Any],
+    wdb: Session,
+    on_progress: Optional[Any] = None,
+) -> Dict[str, Any]:
+    rc, sol, rep = run_solve(
+        ctx["inst"],
+        time_limit_s=ctx["time_limit"],
+        seed=ctx["seed"],
+        relaxed=ctx["relaxed"],
+        metaheuristic=ctx["meta"],
+        warm_solution=ctx["warm_sol"],
+        on_progress=on_progress,
+        max_iterations=ctx["max_iterations"],
+    )
+    sol_id = None
+    py_verify = None
+    if sol:
+        py_verify = verify_exams_python(ctx["inst"], sol) if ctx["problem"] == "exams" else verify_timetable_python(ctx["inst"], sol)
+        st_info = sol.get("status", {})
+        sc_info = sol.get("score", {})
+        sol_id = f"sol_{uuid.uuid4().hex[:8]}"
+        row = SolutionRow(
+            id=sol_id,
+            scenario_id=ctx["scenario_id"],
+            problem=ctx["problem"],
+            outcome=st_info.get("outcome", "SOLVED_FEASIBLE"),
+            valid=bool(st_info.get("valid", False)),
+            optimal=bool(st_info.get("optimal", False)),
+            stop_reason=st_info.get("stop_reason", ""),
+            hard_violations=int(sc_info.get("hard", 0)),
+            locked_violations=int(st_info.get("verified", {}).get("locked_violations", 0)),
+            soft_cost=float(sc_info.get("soft", 0.0)),
+            seed=ctx["seed"],
+            elapsed_s=float(sol.get("engine", {}).get("elapsed_s", 0.0)),
+            origin="generated",
+            verified_ok=bool(st_info.get("verified", {}).get("ok", False)) and bool(py_verify.get("valid", False)),
+            solution_json=json.dumps(sol, ensure_ascii=False),
+            report_json=json.dumps(rep or {}, ensure_ascii=False),
+        )
+        wdb.add(row)
+        wdb.commit()
+
+    return {
+        "exit_code": rc,
+        "solution_id": sol_id,
+        "solution": sol,
+        "verify_report": rep,
+        "python_verify": py_verify,
+    }
+
+
+@app.post("/api/projects/{project_id}/solve-sync")
+def solve_sync(project_id: str, payload: Dict[str, Any] = Body(...), db: Session = Depends(get_db)) -> Dict[str, Any]:
+    """Single-request synchronous solve for serverless deployments (Vercel) without shared SSE state."""
+    ctx = _prepare_solve_context(project_id, payload, db)
+    progress: List[Dict[str, Any]] = []
+    try:
+        res = _execute_solve_and_store(ctx, db, on_progress=progress.append)
+    except FileNotFoundError as e:
+        raise HTTPException(status_code=503, detail=str(e))
+    res["progress"] = progress
+    return res
+
+
+@app.post("/api/projects/{project_id}/solve")
+def start_solve(project_id: str, payload: Dict[str, Any] = Body(...), db: Session = Depends(get_db)) -> Dict[str, Any]:
+    ctx = _prepare_solve_context(project_id, payload, db)
+
+    # Prune old completed jobs to bound ACTIVE_JOBS memory
+    if len(ACTIVE_JOBS) > 80:
+        for k in [jk for jk, jv in list(ACTIVE_JOBS.items()) if jv.get("done")][:-40]:
+            ACTIVE_JOBS.pop(k, None)
 
     job_id = uuid.uuid4().hex[:12]
     q: queue.Queue = queue.Queue()
@@ -473,47 +565,7 @@ def start_solve(project_id: str, payload: Dict[str, Any] = Body(...), db: Sessio
             def on_prog(ev: Dict[str, Any]) -> None:
                 q.put({"event": "progress", "data": ev})
 
-            rc, sol, rep = run_solve(
-                inst, time_limit_s=time_limit, seed=seed, relaxed=relaxed,
-                metaheuristic=meta, warm_solution=warm_sol, on_progress=on_prog,
-                max_iterations=max_iterations,
-            )
-
-            sol_id = None
-            py_verify = None
-            if sol:
-                py_verify = verify_exams_python(inst, sol) if problem == "exams" else verify_timetable_python(inst, sol)
-                st_info = sol.get("status", {})
-                sc_info = sol.get("score", {})
-                sol_id = f"sol_{uuid.uuid4().hex[:8]}"
-                row = SolutionRow(
-                    id=sol_id,
-                    scenario_id=scenario_id,
-                    problem=problem,
-                    outcome=st_info.get("outcome", "SOLVED_FEASIBLE"),
-                    valid=bool(st_info.get("valid", False)),
-                    optimal=bool(st_info.get("optimal", False)),
-                    stop_reason=st_info.get("stop_reason", ""),
-                    hard_violations=int(sc_info.get("hard", 0)),
-                    locked_violations=int(st_info.get("verified", {}).get("locked_violations", 0)),
-                    soft_cost=float(sc_info.get("soft", 0.0)),
-                    seed=seed,
-                    elapsed_s=float(sol.get("engine", {}).get("elapsed_s", 0.0)),
-                    origin="generated",
-                    verified_ok=bool(st_info.get("verified", {}).get("ok", False)) and bool(py_verify.get("valid", False)),
-                    solution_json=json.dumps(sol, ensure_ascii=False),
-                    report_json=json.dumps(rep or {}, ensure_ascii=False),
-                )
-                wdb.add(row)
-                wdb.commit()
-
-            result_payload = {
-                "exit_code": rc,
-                "solution_id": sol_id,
-                "solution": sol,
-                "verify_report": rep,
-                "python_verify": py_verify,
-            }
+            result_payload = _execute_solve_and_store(ctx, wdb, on_progress=on_prog)
             ACTIVE_JOBS[job_id]["result"] = result_payload
             q.put({"event": "done", "data": result_payload})
         except Exception as exc:
@@ -562,8 +614,11 @@ def evaluate_official(project_id: str, db: Session = Depends(get_db)) -> Dict[st
     sc = proj.scenarios[0]
     constraints = json.loads(sc.constraints_json)
     inst = build_instance_json(data, constraints, problem="timetable")
-    rc_e, eval_rep = run_evaluate(inst, ref)
-    rc_v, ver_rep = run_verify(inst, ref)
+    try:
+        rc_e, eval_rep = run_evaluate(inst, ref)
+        rc_v, ver_rep = run_verify(inst, ref)
+    except FileNotFoundError as e:
+        raise HTTPException(status_code=503, detail=str(e))
     # Save as imported reference solution if not already saved
     existing = db.query(SolutionRow).filter(SolutionRow.scenario_id == sc.id, SolutionRow.origin == "imported").first()
     sol_obj = copy.deepcopy(ref)
@@ -619,7 +674,10 @@ def solution_move_options(solution_id: str, payload: Dict[str, Any] = Body(...),
 
     item_idx = int(payload.get("item_index", 0))
     from engine_client import run_move_options
-    rpc_res = run_move_options(inst, sol, item_idx)
+    try:
+        rpc_res = run_move_options(inst, sol, item_idx)
+    except FileNotFoundError as e:
+        raise HTTPException(status_code=503, detail=str(e))
     if "error" in rpc_res and rpc_res["error"]:
         msg = rpc_res["error"].get("message", str(rpc_res["error"])) if isinstance(rpc_res["error"], dict) else str(rpc_res["error"])
         raise HTTPException(status_code=400, detail=msg)
@@ -647,15 +705,18 @@ def solution_apply_move(solution_id: str, payload: Dict[str, Any] = Body(...), d
     else:
         mv.update({"period": payload["period"]})
 
-    rpc_res = run_apply_move(inst, sol, mv)
-    if "error" in rpc_res and rpc_res["error"] or not rpc_res.get("result"):
-        err = rpc_res.get("error")
-        msg = err.get("message", str(err)) if isinstance(err, dict) else str(err or "Déplacement refusé")
-        raise HTTPException(status_code=400, detail=f"Déplacement refusé : {msg}")
+    try:
+        rpc_res = run_apply_move(inst, sol, mv)
+        if "error" in rpc_res and rpc_res["error"] or not rpc_res.get("result"):
+            err = rpc_res.get("error")
+            msg = err.get("message", str(err)) if isinstance(err, dict) else str(err or "Déplacement refusé")
+            raise HTTPException(status_code=400, detail=f"Déplacement refusé : {msg}")
 
-    new_sol = rpc_res["result"]
-    _, eval_rep = run_evaluate(inst, new_sol)
-    rc_v, ver_rep = run_verify(inst, new_sol)
+        new_sol = rpc_res["result"]
+        _, eval_rep = run_evaluate(inst, new_sol)
+        rc_v, ver_rep = run_verify(inst, new_sol)
+    except FileNotFoundError as e:
+        raise HTTPException(status_code=503, detail=str(e))
     hard_v = int(max(eval_rep.get("hard_violations", 0), ver_rep.get("hard_violations", 0)))
     locked_v = int(ver_rep.get("locked_violations", 0))
     if rc_v != 0 or hard_v > 0 or locked_v > 0:

@@ -5,7 +5,7 @@ import {
   Accessibility, ArrowUp, ArrowDown, Star
 } from "lucide-react";
 import { ProjectFull } from "../types";
-import { api } from "../api";
+import { api, apiUrl } from "../api";
 import { HelpTip } from "./HelpTip";
 
 interface Props {
@@ -65,7 +65,7 @@ export const DataViews: React.FC<Props> = ({ section, project, onRefresh, onToas
     const fd = new FormData();
     fd.append("file", file);
     try {
-      const r = await fetch(`/api/projects/${project.id}/import-excel?replace=${replaceExcel}`, { method: "POST", body: fd });
+      const r = await api.upload(`/api/projects/${project.id}/import-excel?replace=${replaceExcel}`, fd);
       const j = await r.json().catch(() => ({}));
       if (!r.ok) {
         const det = typeof j.detail === "object" ? j.detail : { message: j.detail || "Erreur d'import Excel" };
@@ -138,7 +138,7 @@ export const DataViews: React.FC<Props> = ({ section, project, onRefresh, onToas
             </div>
           </div>
           <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-            <a className="btn" href="/api/excel/template" download="modele_import.xlsx">
+            <a className="btn" href={apiUrl("/api/excel/template")} download="modele_import.xlsx">
               <Download size={15} /> Modèle Excel (12 onglets)
             </a>
             <label className="btn btn-primary" style={{ cursor: "pointer" }}>
@@ -354,7 +354,7 @@ export const DataViews: React.FC<Props> = ({ section, project, onRefresh, onToas
               <input type="checkbox" checked={replaceExcel} onChange={(e) => setReplaceExcel(e.target.checked)} />
               Remplacer existant
             </label>
-            <a className="btn" href="/api/excel/template" download="modele_import.xlsx">
+            <a className="btn" href={apiUrl("/api/excel/template")} download="modele_import.xlsx">
               <Download size={15} /> Modèle Excel (12 onglets)
             </a>
             <label className="btn btn-primary" style={{ cursor: "pointer" }}>

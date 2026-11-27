@@ -10,16 +10,30 @@ ROOT_DIR = Path(__file__).resolve().parent.parent
 
 
 def find_planc_binary() -> Path:
-    candidates = [
+    env_bin = os.environ.get("PLANC_BIN", "").strip()
+    candidates = []
+    if env_bin:
+        candidates.append(Path(env_bin))
+    candidates.extend([
         ROOT_DIR / "engine" / "build" / "Release" / "planc.exe",
         ROOT_DIR / "engine" / "build" / "Debug" / "planc.exe",
         ROOT_DIR / "engine" / "build" / "planc.exe",
+        ROOT_DIR / "engine" / "build" / "Release" / "planc",
         ROOT_DIR / "engine" / "build" / "planc",
-    ]
+        Path("/tmp/planc"),
+    ])
     for p in candidates:
         if p.exists():
             return p
-    raise FileNotFoundError("Moteur C planc introuvable. Compilez engine/ avec CMake.")
+    raise FileNotFoundError("Moteur C planc introuvable. Compilez engine/ avec CMake ou gcc.")
+
+
+def engine_available() -> bool:
+    try:
+        find_planc_binary()
+        return True
+    except FileNotFoundError:
+        return False
 
 
 def run_validate(instance: Dict[str, Any]) -> Tuple[int, Dict[str, Any]]:

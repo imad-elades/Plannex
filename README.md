@@ -48,6 +48,7 @@
         <li><a href="#prérequis">Prérequis</a></li>
         <li><a href="#installation">Installation</a></li>
         <li><a href="#lancement-de-lapplication">Lancement de l'application</a></li>
+        <li><a href="#déploiement-sur-vercel">Déploiement sur Vercel</a></li>
       </ul>
     </li>
     <li><a href="#utilisation">Utilisation &amp; Captures d'écran</a></li>
@@ -139,6 +140,20 @@ Suivez ces étapes pour compiler le moteur C11, préparer l'environnement et lan
 
 - **Lanceur automatique Windows en un clic** :
   Double-cliquez sur `Lancer_Plannex.bat` (vérifie Python, installe les dépendances manquantes, compile le moteur C11 et le frontend si absents, puis démarre l'application).
+
+### Déploiement sur Vercel
+
+Le dépôt inclut une configuration prête pour Vercel ([vercel.json](vercel.json), [api/index.py](api/index.py), [requirements.txt](requirements.txt), [scripts/vercel_build.sh](scripts/vercel_build.sh) et [Dockerfile](Dockerfile)) :
+
+1. **Déploiement tout-en-un sur Vercel** :
+   - Importez `imad-elades/Plannex` dans **Vercel** (Framework Preset : *Other* — `vercel.json` pilote le build et les réécritures).
+   - Le script `scripts/vercel_build.sh` compile `frontend/dist` et tente la compilation C11 (`engine/build/planc` si `gcc`/`cc` est disponible dans l'image de build).
+   - L'API Python (`api/index.py`) expose `/api/*` avec résolution synchrone sans SSE inter-instances (`/api/projects/{id}/solve-sync`), activée automatiquement par l'interface quand `serverless: true`.
+   - **Persistance recommandée** : ajoutez la variable d'environnement `DATABASE_URL` (PostgreSQL Neon, Vercel Postgres ou Supabase). À défaut, Vercel utilise `/tmp/plannex_app.db` (SQLite éphémère).
+
+2. **Architecture hybride (Frontend Vercel + Backend Docker sans limite de durée / CMake garanti)** :
+   - Déployez le [Dockerfile](Dockerfile) sur Render, Railway ou Fly.io.
+   - Sur Vercel, définissez `VITE_API_BASE_URL=https://votre-api-docker` (et côté backend `PLANC_CORS_ORIGINS=https://votre-app.vercel.app`).
 
 <p align="right">(<a href="#readme-top">haut de page</a>)</p>
 

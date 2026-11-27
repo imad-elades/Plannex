@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Play, CheckCircle2, AlertTriangle, ShieldCheck } from "lucide-react";
 import { ProblemMode, ProjectFull } from "../types";
-import { api } from "../api";
+import { api, apiUrl } from "../api";
 
 interface Props {
   project: ProjectFull;
@@ -32,6 +32,14 @@ export const GenerateView: React.FC<Props> = ({ project, mode, onRefresh, onNavi
   const [running, setRunning] = useState(false);
   const [points, setPoints] = useState<ProgPoint[]>([]);
   const [result, setResult] = useState<any>(null);
+  const [health, setHealth] = useState<{ serverless?: boolean; engine_available?: boolean; db_mode?: string } | null>(null);
+
+  useEffect(() => {
+    api.get("/api/health").then((h) => {
+      setHealth(h);
+      if (h?.serverless && timeLimit > 5) setTimeLimit(3);
+    }).catch(() => {});
+  }, []);
 
   useEffect(() => {
     if (!running) {
@@ -48,20 +56,37 @@ export const GenerateView: React.FC<Props> = ({ project, mode, onRefresh, onNavi
     setRunning(true);
     setPoints([]);
     setResult(null);
-    try {
-      const { job_id } = await api.post(`/api/projects/${project.id}/solve`, {
-        scenario_id: sc.id,
-        problem: mode,
-        time_limit_s: timeLimit,
-        max_iterations: maxIterations > 0 ? maxIterations : null,
-        seed,
-        metaheuristic: meta,
-        relaxed,
-        partial_filiere: partialFiliere || null,
-        warm_solution_id: warmSolId || null,
-      });
+    const body = {
+      scenario_id: sc.id,
+      problem: mode,
+      time_limit_s: timeLimit,
+      max_iterations: maxIterations > 0 ? maxIterations : null,
+      seed,
+      metaheuristic: meta,
+      relaxed,
+      partial_filiere: partialFiliere || null,
+      warm_solution_id: warmSolId || null,
+    };
 
-      const es = new EventSource(`/api/solve/stream/${job_id}`);
+    try {
+      // Serverless deployments (Vercel) execute a single synchronous solve request instead of cross-instance SSE
+      if (health?.serverless) {
+        const d = await api.post(`/api/projects/${project.id}/solve-sync`, body);
+        if (Array.isArray(d.progress)) setPoints(d.progress);
+        setRunning(false);
+        setResult(d);
+        await onRefresh();
+        if (d.solution?.status?.valid) {
+          onToast("Solution valide générée et vérifiée par planc verify !");
+        } else {
+          onToast("Calcul terminé (voir statut détaillé).");
+        }
+        return;
+      }
+
+      const { job_id } = await api.post(`/api/projects/${project.id}/solve`, body);
+
+      const es = new EventSource(apiUrl(`/api/solve/stream/${job_id}`));
       es.addEventListener("progress", (ev: any) => {
         const d = JSON.parse(ev.data);
         setPoints((prev) => [...prev, d]);
@@ -167,14 +192,26 @@ export const GenerateView: React.FC<Props> = ({ project, mode, onRefresh, onNavi
           </span>
         </label>
 
-        <button className={mode === "exams" ? "btn btn-exam" : "btn btn-primary"} onClick={startSolve} disabled={running} style={{ justifyContent: "center", padding: "11px 16px" }}>
+        {health?.serverless && (
+          <div style={{ fontSize: 12, padding: "8px 10px", borderRadius: 10, background: "rgba(59, 91, 219, 0.08)", border: "1px solid rgba(59, 91, 219, 0.22)", color: "var(--ink)" }}>
+            Mode <strong>Vercel Serverless</strong> détecté : résolution synchrone en une requête (<code>/solve-sync</code>).
+            {health.db_mode === "sqlite-ephemeral" && " Base SQLite temporaire (/tmp) : configurez DATABASE_URL (PostgreSQL) sur Vercel pour la persistance durable."}
+          </div>
+        )}
+        {health && health.engine_available === false && (
+          <div style={{ fontSize: 12, padding: "8px 10px", borderRadius: 10, background: "rgba(224, 49, 90, 0.1)", border: "1px solid rgba(224, 49, 90, 0.3)", color: "var(--danger)" }}>
+            Moteur C11 <code>planc</code> non compilé dans ce runtime serverless. Déployez le <code>Dockerfile</code> et définissez <code>VITE_API_BASE_URL</code> sur Vercel.
+          </div>
+        )}
+
+        <button className={mode === "exams" ? "btn btn-exam" : "btn btn-primary"} onClick={startSolve} disabled={running || health?.engine_available === false} style={{ justifyContent: "center", padding: "11px 16px" }}>
           <Play size={16} /> {running ? "Optimisation en cours..." : `Lancer la génération (${mode === "exams" ? "Examens" : "EDT"})`}
         </button>
       </div>
 
       <div className="card" style={{ display: "flex", flexDirection: "column", gap: 14 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-          <h3>Progression en direct (SSE)</h3>
+          <h3>{health?.serverless ? "Courbe de convergence (planc)" : "Progression en direct (SSE)"}</h3>
           {last && <span className="pill pill-info mono">{last.phase} · {last.elapsed.toFixed(1)}s · {last.iter} itér.</span>}
         </div>
 
