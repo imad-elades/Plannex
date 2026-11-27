@@ -14,6 +14,7 @@ import { TimetableResultsView } from "./components/TimetableResultsView";
 import { ExamsResultsView } from "./components/ExamsResultsView";
 import { ReportsExportsView } from "./components/ReportsExportsView";
 import { PlannexLogo } from "./components/PlannexLogo";
+import { LaunchScreen } from "./components/LaunchScreen";
 
 export const App: React.FC = () => {
   const [projects, setProjects] = useState<any[]>([]);
@@ -26,6 +27,8 @@ export const App: React.FC = () => {
   const [toast, setToast] = useState<string>("");
   const [cmdOpen, setCmdOpen] = useState(false);
   const [cmdQuery, setCmdQuery] = useState("");
+  const [showLaunch, setShowLaunch] = useState(true);
+  const [initialError, setInitialError] = useState(false);
 
   const showToast = (msg: string) => {
     setToast(msg);
@@ -48,7 +51,10 @@ export const App: React.FC = () => {
   };
 
   useEffect(() => {
-    loadListAndProject().catch((e) => showToast(e.message));
+    loadListAndProject().catch((e) => {
+      setInitialError(true);
+      showToast(e.message);
+    });
   }, []);
 
   useEffect(() => {
@@ -116,6 +122,13 @@ export const App: React.FC = () => {
 
   return (
     <div>
+      {showLaunch && (
+        <LaunchScreen
+          apiReady={Boolean(project)}
+          hasError={initialError}
+          onDone={() => setShowLaunch(false)}
+        />
+      )}
       {/* Topbar (§12.3) */}
       <header className="topbar">
         <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
