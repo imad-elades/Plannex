@@ -1,0 +1,44 @@
+# C/C++ CMake builds & binaries
+engine/build/
+engine/build_asan/
+engine/build_rel/
+*.exe
+*.obj
+*.lib
+*.exp
+*.pdb
+*.ilk
+*.dll
+
+# Frontend Node dependencies & build output
+frontend/node_modules/
+frontend/dist/
+
+# Python environments, caches & databases
+.venv/
+venv/
+__pycache__/
+**/__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+data/*.db
+data/*.sqlite*
+data/*.plan
+*.log
+
+# Private institutional datasets, raw documents & local archives (CNDP compliance)
+Resources/
+resources_2/
+presnatation/
+App/
+*.zip
+logo.jpg
+Image1.jpg
+python run.ps.txt
+
+# OS & IDE artifacts
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
