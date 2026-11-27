@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { CalendarClock, Cpu, ShieldCheck, GraduationCap, FileSpreadsheet, ArrowRight } from "lucide-react";
+import { CalendarClock, Cpu, ShieldCheck, GraduationCap, FileSpreadsheet, ArrowRight, Sparkles } from "lucide-react";
 import { PlannexLogo } from "./PlannexLogo";
 
 interface Props {
@@ -8,65 +8,75 @@ interface Props {
   onDone: () => void;
 }
 
-const KEY_PILLARS = [
+const ROLE_HIGHLIGHTS = [
   {
     icon: CalendarClock,
-    title: "Emplois du temps",
-    sub: "Multi-grilles · CM / TD / TP",
+    tag: "Emplois du temps multi-cycles",
+    detail: "Grilles 1h30 & 3h45 · Blocs CM / TD / TP sans conflits",
     color: "#3B5BDB",
-    bg: "rgba(59, 91, 219, 0.10)",
+    bg: "rgba(59, 91, 219, 0.11)",
   },
   {
     icon: GraduationCap,
-    title: "Examens & AJAC",
-    sub: "Zéro chevauchement étudiant",
+    tag: "Sessions d'examens & AJAC",
+    detail: "Invariant étudiant EH-02 garanti · Zéro chevauchement inter-niveaux",
     color: "#7048E8",
-    bg: "rgba(112, 72, 232, 0.10)",
+    bg: "rgba(112, 72, 232, 0.11)",
   },
   {
     icon: Cpu,
-    title: "Moteur C11 rapide",
-    sub: "Recuit simulé · LAHC · DSATUR",
+    tag: "Moteur combinatoire C11",
+    detail: "Recuit simulé, LAHC & DSATUR à haute performance",
     color: "#0284C7",
-    bg: "rgba(2, 132, 199, 0.10)",
+    bg: "rgba(2, 132, 199, 0.11)",
   },
   {
     icon: ShieldCheck,
-    title: "Vérification formelle",
-    sub: "Contrôle indépendant · PMR & +33 %",
+    tag: "Vérification formelle & PMR",
+    detail: "Double contrôle indépendant · Salles accessibles & +33 % tiers-temps",
     color: "#0CA678",
-    bg: "rgba(12, 166, 120, 0.10)",
+    bg: "rgba(12, 166, 120, 0.11)",
   },
   {
     icon: FileSpreadsheet,
-    title: "Exports matriciels",
-    sub: "PDF · Excel · iCalendar · ZIP",
+    tag: "Exports matriciels prêts",
+    detail: "PDF institutionnel, Excel 12 onglets, iCalendar (.ics) & lot ZIP",
     color: "#D97706",
-    bg: "rgba(217, 119, 6, 0.10)",
+    bg: "rgba(217, 119, 6, 0.11)",
   },
 ];
 
-const STATUS_MESSAGES = [
-  "Initialisation de l'espace académique...",
-  "Chargement des grilles horaires & contraintes...",
-  "Préparation du moteur combinatoire C11...",
-  "Prêt pour la planification.",
+const SIDEBAR_SKELETON = [
+  { group: true, w: "42%" },
+  { group: false, w: "72%", active: true },
+  { group: true, w: "38%" },
+  { group: false, w: "78%" },
+  { group: false, w: "68%" },
+  { group: false, w: "62%" },
+  { group: false, w: "74%" },
+  { group: false, w: "80%" },
+  { group: false, w: "70%" },
+  { group: true, w: "52%" },
+  { group: false, w: "58%" },
+  { group: false, w: "66%" },
+  { group: false, w: "82%" },
+  { group: false, w: "71%" },
 ];
 
 export const LaunchScreen: React.FC<Props> = ({ apiReady, hasError = false, onDone }) => {
   const [minElapsed, setMinElapsed] = useState(false);
   const [exiting, setExiting] = useState(false);
   const [activeIdx, setActiveIdx] = useState(0);
-  const [progress, setProgress] = useState(14);
+  const [progress, setProgress] = useState(12);
 
   useEffect(() => {
     const timers = [
-      window.setTimeout(() => { setActiveIdx(0); setProgress(22); }, 300),
-      window.setTimeout(() => { setActiveIdx(1); setProgress(42); }, 1100),
-      window.setTimeout(() => { setActiveIdx(2); setProgress(62); }, 1950),
-      window.setTimeout(() => { setActiveIdx(3); setProgress(80); }, 2800),
-      window.setTimeout(() => { setActiveIdx(4); setProgress(93); }, 3650),
-      window.setTimeout(() => setMinElapsed(true), 4500),
+      window.setTimeout(() => { setActiveIdx(0); setProgress(22); }, 400),
+      window.setTimeout(() => { setActiveIdx(1); setProgress(40); }, 1500),
+      window.setTimeout(() => { setActiveIdx(2); setProgress(58); }, 2650),
+      window.setTimeout(() => { setActiveIdx(3); setProgress(76); }, 3800),
+      window.setTimeout(() => { setActiveIdx(4); setProgress(92); }, 4950),
+      window.setTimeout(() => setMinElapsed(true), 6000),
     ];
     return () => timers.forEach((id) => window.clearTimeout(id));
   }, []);
@@ -74,8 +84,8 @@ export const LaunchScreen: React.FC<Props> = ({ apiReady, hasError = false, onDo
   useEffect(() => {
     if ((minElapsed && apiReady) || hasError) {
       setProgress(100);
-      const tFade = window.setTimeout(() => setExiting(true), hasError ? 180 : 420);
-      const tDone = window.setTimeout(() => onDone(), hasError ? 600 : 980);
+      const tFade = window.setTimeout(() => setExiting(true), hasError ? 200 : 480);
+      const tDone = window.setTimeout(() => onDone(), hasError ? 720 : 1120);
       return () => {
         window.clearTimeout(tFade);
         window.clearTimeout(tDone);
@@ -87,117 +97,219 @@ export const LaunchScreen: React.FC<Props> = ({ apiReady, hasError = false, onDo
     if (exiting) return;
     setProgress(100);
     setExiting(true);
-    window.setTimeout(onDone, 320);
+    window.setTimeout(onDone, 520);
   };
 
-  const statusText = progress >= 100
-    ? STATUS_MESSAGES[3]
-    : (!apiReady && progress >= 90)
-      ? "Connexion à l'API & chargement des données..."
-      : STATUS_MESSAGES[Math.min(2, Math.floor(progress / 35))];
+  const activeRole = ROLE_HIGHLIGHTS[activeIdx];
+  const ActiveIcon = activeRole.icon;
 
   return (
-    <div className={`launch-overlay ${exiting ? "launch-exit" : ""}`} role="status" aria-live="polite">
-      {/* Subtle architectural grid backdrop */}
-      <svg className="launch-grid-bg" viewBox="0 0 1200 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-        <defs>
-          <pattern id="plxSplashGrid" width="48" height="48" patternUnits="userSpaceOnUse">
-            <path d="M 48 0 L 0 0 0 48" fill="none" stroke="currentColor" strokeWidth="0.7" opacity="0.10" />
-          </pattern>
-          <radialGradient id="plxSplashFade" cx="50%" cy="46%" r="55%">
-            <stop offset="0%" stopColor="white" stopOpacity="1" />
-            <stop offset="100%" stopColor="white" stopOpacity="0" />
-          </radialGradient>
-          <mask id="plxSplashMask">
-            <rect width="1200" height="800" fill="url(#plxSplashFade)" />
-          </mask>
-        </defs>
-        <rect width="1200" height="800" fill="url(#plxSplashGrid)" mask="url(#plxSplashMask)" />
-      </svg>
-
-      <div className="launch-orb launch-orb-1" aria-hidden="true" />
-      <div className="launch-orb launch-orb-2" aria-hidden="true" />
-
-      <div className="launch-card">
-        {/* Orbiting SVG rings around Plannex logo */}
-        <div className="launch-emblem">
-          <svg className="launch-orbit-svg" viewBox="0 0 140 140" aria-hidden="true">
-            <circle
-              cx="70"
-              cy="70"
-              r="58"
-              fill="none"
-              stroke="rgba(59, 91, 219, 0.22)"
-              strokeWidth="1.5"
-              strokeDasharray="10 8"
-              className="launch-spin-cw"
-            />
-            <circle
-              cx="70"
-              cy="70"
-              r="46"
-              fill="none"
-              stroke="rgba(112, 72, 232, 0.25)"
-              strokeWidth="1.5"
-              strokeDasharray="24 14"
-              className="launch-spin-ccw"
-            />
-          </svg>
-          <div className="launch-logo-wrap">
-            <PlannexLogo size={62} />
+    <div className={`sk-launch-overlay ${exiting ? "sk-launch-exit" : ""}`} role="status" aria-live="polite">
+      {/* Topbar skeleton matching Plannex topbar */}
+      <header className="sk-topbar">
+        <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+          <div className="sk-bone sk-delay-0" style={{ width: 32, height: 32, borderRadius: 9 }} />
+          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+            <PlannexLogo size={32} />
+            <span style={{ fontFamily: '"Barlow Condensed", sans-serif', fontSize: 20, fontWeight: 700 }}>
+              Plannex
+            </span>
+          </div>
+          <div className="sk-pill-group">
+            <div className="sk-bone sk-delay-1" style={{ width: 112, height: 26, borderRadius: 999 }} />
+            <div className="sk-bone sk-delay-2" style={{ width: 82, height: 26, borderRadius: 999 }} />
+          </div>
+          <div className="sk-pill-group">
+            <div className="sk-bone sk-delay-2" style={{ width: 92, height: 26, borderRadius: 999 }} />
+            <div className="sk-bone sk-delay-3" style={{ width: 92, height: 26, borderRadius: 999 }} />
           </div>
         </div>
-
-        <div className="launch-head">
-          <span className="launch-badge">PLATEFORME D'ORDONNANCEMENT ACADÉMIQUE</span>
-          <h1 className="launch-title">Plannex</h1>
-          <p className="launch-subtitle">
-            Planification intelligente des emplois du temps, sessions d'examens et ressources universitaires
-          </p>
+        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+          <div className="sk-bone sk-delay-2" style={{ width: 220, height: 32, borderRadius: 10 }} />
+          <div className="sk-bone sk-delay-3" style={{ width: 72, height: 32, borderRadius: 10 }} />
+          <div className="sk-bone sk-delay-3" style={{ width: 32, height: 32, borderRadius: 10 }} />
         </div>
+      </header>
 
-        {/* Animated role & capabilities keywords */}
-        <div className="launch-pillars">
-          {KEY_PILLARS.map((item, idx) => {
-            const Icon = item.icon;
-            const isActive = idx === activeIdx;
-            return (
+      <div className="sk-shell">
+        {/* Sidebar skeleton mirroring Plannex navigation */}
+        <aside className="sk-sidebar" aria-hidden="true">
+          {SIDEBAR_SKELETON.map((item, i) =>
+            item.group ? (
               <div
-                key={item.title}
-                className={`launch-pillar ${isActive ? "is-active" : ""}`}
-                style={{
-                  animationDelay: `${180 + idx * 170}ms`,
-                  borderColor: isActive ? item.color : undefined,
-                }}
-              >
-                <div className="launch-pillar-icon" style={{ background: item.bg, color: item.color }}>
-                  <Icon size={16} />
+                key={i}
+                className="sk-bone"
+                style={{ width: item.w, height: 10, borderRadius: 5, marginTop: i === 0 ? 4 : 12, marginLeft: 10 }}
+              />
+            ) : (
+              <div key={i} className={`sk-nav-row ${item.active ? "is-active" : ""}`}>
+                <div className="sk-bone sk-delay-0" style={{ width: 16, height: 16, borderRadius: 5, flexShrink: 0 }} />
+                <div
+                  className={`sk-bone sk-delay-${(i % 3) + 1}`}
+                  style={{ width: item.w, height: 12, borderRadius: 6 }}
+                />
+              </div>
+            ),
+          )}
+        </aside>
+
+        {/* Main Workspace Skeleton mirroring DashboardView + Plannex Status Banner */}
+        <main className="sk-main">
+          {/* Role & Progress Showcase Banner integrated smoothly into the Dashboard layout */}
+          <section className="sk-hero-banner">
+            <div className="sk-hero-left">
+              <div className="sk-hero-badge">
+                <Sparkles size={12} /> ORDONNANCEMENT ACADÉMIQUE · MOTEUR C11
+              </div>
+              <div className="sk-hero-role" key={activeRole.tag}>
+                <div className="sk-role-icon" style={{ background: activeRole.bg, color: activeRole.color }}>
+                  <ActiveIcon size={20} />
                 </div>
-                <div style={{ textAlign: "left" }}>
-                  <div className="launch-pillar-title">{item.title}</div>
-                  <div className="launch-pillar-sub">{item.sub}</div>
+                <div>
+                  <div className="sk-role-title">{activeRole.tag}</div>
+                  <div className="sk-role-sub">{activeRole.detail}</div>
                 </div>
               </div>
-            );
-          })}
-        </div>
+            </div>
 
-        {/* Smooth loading progress */}
-        <div className="launch-progress-wrap">
-          <div className="launch-progress-meta">
-            <span>{statusText}</span>
-            <span className="mono">{progress}%</span>
-          </div>
-          <div className="launch-progress-track">
-            <div className="launch-progress-fill" style={{ width: `${progress}%` }} />
-          </div>
-        </div>
+            <div className="sk-hero-right">
+              <div className="sk-hero-dots">
+                {ROLE_HIGHLIGHTS.map((r, idx) => (
+                  <button
+                    key={r.tag}
+                    type="button"
+                    aria-label={r.tag}
+                    className={`sk-dot ${idx === activeIdx ? "is-active" : ""}`}
+                    style={idx === activeIdx ? { background: r.color, width: 22 } : undefined}
+                    onClick={() => setActiveIdx(idx)}
+                  />
+                ))}
+              </div>
 
-        {apiReady && (
-          <button type="button" className="launch-skip" onClick={handleSkip}>
-            Accéder à l'espace de travail <ArrowRight size={13} />
-          </button>
-        )}
+              <div className="sk-prog-box">
+                <div className="sk-prog-meta">
+                  <span>
+                    {progress >= 100
+                      ? "Interface prête"
+                      : !apiReady && progress >= 90
+                        ? "Synchronisation avec le serveur Plannex..."
+                        : "Chargement du tableau de bord & des données..."}
+                  </span>
+                  <span className="mono">{progress}%</span>
+                </div>
+                <div className="sk-prog-track">
+                  <div className="sk-prog-fill" style={{ width: `${progress}%` }} />
+                </div>
+              </div>
+
+              {apiReady && (
+                <button type="button" className="sk-skip-btn" onClick={handleSkip}>
+                  Ouvrir directement <ArrowRight size={13} />
+                </button>
+              )}
+            </div>
+          </section>
+
+          {/* 4 KPI Cards Skeleton */}
+          <div className="grid-4">
+            {[0, 1, 2, 3].map((idx) => (
+              <div key={idx} className="kpi-card" style={{ minHeight: 132 }}>
+                <div className="sk-bone sk-delay-1" style={{ width: "52%", height: 12, borderRadius: 6 }} />
+                <div
+                  className={`sk-bone sk-delay-${idx}`}
+                  style={{ position: "absolute", top: 14, right: 14, width: 36, height: 36, borderRadius: 10 }}
+                />
+                <div className={`sk-bone sk-delay-${idx}`} style={{ width: "36%", height: 30, borderRadius: 8, marginTop: 4 }} />
+                <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 6 }}>
+                  <div className={`sk-bone sk-delay-${(idx + 1) % 4}`} style={{ width: 64, height: 20, borderRadius: 999 }} />
+                  <div className={`sk-bone sk-delay-${(idx + 2) % 4}`} style={{ width: 54, height: 20, borderRadius: 999 }} />
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Completeness Rings Card Skeleton */}
+          <div className="card">
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
+              <div className="sk-bone sk-delay-0" style={{ width: 280, height: 18, borderRadius: 7 }} />
+              <div className="sk-bone sk-delay-2" style={{ width: 210, height: 34, borderRadius: 10 }} />
+            </div>
+            <div className="grid-4">
+              {[0, 1, 2, 3].map((idx) => (
+                <div
+                  key={idx}
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 12,
+                    padding: 10,
+                    borderRadius: 12,
+                    background: "var(--surface)",
+                  }}
+                >
+                  <div className={`sk-ring-bone sk-bone sk-delay-${idx}`} />
+                  <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: 8 }}>
+                    <div className={`sk-bone sk-delay-${idx}`} style={{ width: "78%", height: 13, borderRadius: 6 }} />
+                    <div className={`sk-bone sk-delay-${(idx + 1) % 4}`} style={{ width: "58%", height: 11, borderRadius: 5 }} />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* 3 Analytics Cards Skeleton */}
+          <div className="grid-3">
+            {/* Donut Card */}
+            <div className="card" style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                <div className="sk-bone sk-delay-0" style={{ width: 150, height: 16, borderRadius: 6 }} />
+                <div className="sk-bone sk-delay-1" style={{ width: 58, height: 22, borderRadius: 999 }} />
+              </div>
+              <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
+                <div className="sk-donut-bone sk-bone sk-delay-1" />
+                <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: 9 }}>
+                  {["88%", "76%", "82%", "70%"].map((w, i) => (
+                    <div key={i} className={`sk-bone sk-delay-${i}`} style={{ width: w, height: 12, borderRadius: 6 }} />
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* Bars Card 1 */}
+            <div className="card" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                <div className="sk-bone sk-delay-1" style={{ width: 165, height: 16, borderRadius: 6 }} />
+                <div className="sk-bone sk-delay-2" style={{ width: 88, height: 22, borderRadius: 999 }} />
+              </div>
+              {["92%", "82%", "64%", "58%"].map((w, i) => (
+                <div key={i} style={{ display: "flex", flexDirection: "column", gap: 5 }}>
+                  <div style={{ display: "flex", justifyContent: "space-between" }}>
+                    <div className={`sk-bone sk-delay-${i}`} style={{ width: 92, height: 11, borderRadius: 5 }} />
+                    <div className={`sk-bone sk-delay-${i}`} style={{ width: 30, height: 11, borderRadius: 5 }} />
+                  </div>
+                  <div className={`sk-bone sk-delay-${(i + 1) % 4}`} style={{ width: w, height: 8, borderRadius: 999 }} />
+                </div>
+              ))}
+            </div>
+
+            {/* Bars Card 2 */}
+            <div className="card" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                <div className="sk-bone sk-delay-2" style={{ width: 175, height: 16, borderRadius: 6 }} />
+                <div className="sk-bone sk-delay-3" style={{ width: 60, height: 14, borderRadius: 5 }} />
+              </div>
+              {["84%", "28%", "44%", "70%"].map((w, i) => (
+                <div key={i} style={{ display: "flex", flexDirection: "column", gap: 5 }}>
+                  <div style={{ display: "flex", justifyContent: "space-between" }}>
+                    <div className={`sk-bone sk-delay-${(i + 1) % 4}`} style={{ width: 110, height: 11, borderRadius: 5 }} />
+                    <div className={`sk-bone sk-delay-${(i + 1) % 4}`} style={{ width: 48, height: 11, borderRadius: 5 }} />
+                  </div>
+                  <div className={`sk-bone sk-delay-${(i + 2) % 4}`} style={{ width: w, height: 8, borderRadius: 999 }} />
+                </div>
+              ))}
+            </div>
+          </div>
+        </main>
       </div>
     </div>
   );
