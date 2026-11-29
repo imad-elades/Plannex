@@ -22,7 +22,11 @@
   <a href="#utilisation"><strong>Explorer les captures &amp; usages »</strong></a>
   <br />
   <br />
+  <a href="#vidéo-explicative--démonstration">🎬 Vidéo explicative (Démo HD)</a>
+  &middot;
   <a href="#démarrage-rapide">Démarrage rapide</a>
+  &middot;
+  <a href="https://plannex1.vercel.app/">🌐 Site en ligne</a>
   &middot;
   <a href="https://github.com/imad-elades/Plannex/issues/new?labels=bug">Signaler un bug</a>
   &middot;
@@ -42,6 +46,7 @@
         <li><a href="#construit-avec">Construit avec</a></li>
       </ul>
     </li>
+    <li><a href="#vidéo-explicative--démonstration">Vidéo explicative &amp; Démonstration</a></li>
     <li>
       <a href="#démarrage-rapide">Démarrage rapide</a>
       <ul>
@@ -88,6 +93,25 @@
 * [![FastAPI][fastapi-shield]][fastapi-url] — API REST, SSE temps réel, `SQLAlchemy` + SQLite
 * [![React][react-shield]][react-url] — Interface `React 19` + `TypeScript` + `Vite`
 * [![ReportLab][python-shield]][python-url] — Exports PDF matriciels (`reportlab`, `pillow`), Excel (`openpyxl`), CSV &amp; ICS
+
+<p align="right">(<a href="#readme-top">haut de page</a>)</p>
+
+---
+
+## Vidéo explicative & Démonstration
+
+Découvrez le workflow complet de **Plannex** en vidéo HD (`1280×720`, ~2 min 05 s) : paramétrage du calendrier et des grilles horaires multi-cycles, import Excel, lancement en 1 clic du moteur combinatoire **C11** avec suivi temps réel SSE, vérification indépendante `VERIFIED_OK`, résolution des conflits AJAC (`EH-02`) et exports.
+
+<div align="center">
+
+[![🎬 Regarder la Vidéo Explicative Plannex](docs/demo_preview.png)](docs/Plannex.mp4)
+
+<br />
+
+[![Voir sur GitHub](https://img.shields.io/badge/%E2%96%B6_Lire_sur_GitHub-docs%2FPlannex.mp4-3B5BDB?style=for-the-badge&logo=github&logoColor=white)](docs/Plannex.mp4)
+[![Streaming Direct Portfolio](https://img.shields.io/badge/%E2%96%B6_Streaming_Direct-imadelades.vercel.app-0CA678?style=for-the-badge&logo=vercel&logoColor=white)](https://imadelades.vercel.app/videos/Plannex.mp4)
+
+</div>
 
 <p align="right">(<a href="#readme-top">haut de page</a>)</p>
 

@@ -1,1 +1,11 @@
 *.sh text eol=lf
+
+*.mp4 binary
+*.webm binary
+*.pdf binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.xlsx binary
+*.ico binary
